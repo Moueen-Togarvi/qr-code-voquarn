@@ -3,6 +3,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { qrCodes, qrScans } from '$lib/server/db/schema';
 import { clientCountry, clientIp, hashIp, truncateUserAgent } from '$lib/server/privacy';
+import { countryFromIp } from '$lib/server/geo';
+import { parseUserAgent } from '$lib/analytics/ua';
 import { isValidSlugShape } from '$lib/qr/slug';
 
 /**
@@ -50,6 +52,10 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress, s
  * phone is standing in front of a poster, and a slow analytics write is not a
  * reason to make them wait. Losing a row to a crashed process is an acceptable
  * trade against adding latency to every scan.
+ *
+ * The raw IP lives only in this function's local scope, only long enough to
+ * derive a hash (G3 pseudonym) and a country (G3 offline GeoIP fallback for
+ * when there's no edge platform header) — never written anywhere itself.
  */
 function logScan(qrCodeId: string, request: Request, getClientAddress: () => string): void {
 	let ip: string | null = null;
@@ -59,14 +65,22 @@ function logScan(qrCodeId: string, request: Request, getClientAddress: () => str
 		ip = null;
 	}
 
+	const userAgent = request.headers.get('user-agent');
+	const { deviceType, os, browser } = parseUserAgent(userAgent);
+
 	void db
 		.insert(qrScans)
 		.values({
 			qrCodeId,
-			// G3: the raw address is hashed here and never leaves this function.
 			ipHash: ip ? hashIp(ip) : null,
-			userAgent: truncateUserAgent(request.headers.get('user-agent')),
-			country: clientCountry(request)
+			userAgent: truncateUserAgent(userAgent),
+			// Edge headers (real-time, platform-maintained) win when present;
+			// the bundled offline database is the fallback for everywhere else.
+			country: clientCountry(request) ?? countryFromIp(ip),
+			deviceType,
+			os,
+			browser,
+			referrer: request.headers.get('referer')?.slice(0, 512) || null
 		})
 		.catch((cause) => {
 			console.error('[scan-log] failed to record scan', cause);

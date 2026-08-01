@@ -8,6 +8,7 @@ export const ar: Partial<typeof en> = {
 	'nav.pricing': 'الأسعار',
 	'nav.about': 'من نحن',
 	'nav.dashboard': 'لوحة التحكم',
+	'nav.analytics': 'التحليلات',
 	'nav.create': 'إنشاء رمز QR',
 	'nav.menu': 'القائمة',
 
@@ -33,6 +34,12 @@ export const ar: Partial<typeof en> = {
 	'create.submit': 'إنشاء الرمز',
 
 	'paused.title': 'هذا الرمز موقوف مؤقتًا',
+
+	'analytics.title': 'التحليلات',
+	'analytics.subtitle': 'أداء رموز QR الخاصة بك.',
+	'analytics.card.totalScans': 'إجمالي المسحات',
+	'analytics.card.activeCodes': 'الرموز النشطة',
+	'analytics.empty.title': 'لا توجد بيانات مسح حتى الآن',
 
 	'footer.language': 'اللغة'
 };

@@ -80,6 +80,9 @@
 						<a href="/qr/{item.id}/edit" class="btn-secondary px-3 py-1.5 text-xs">
 							{i18n.t('dashboard.edit')}
 						</a>
+						<a href="/analytics/{item.id}" class="btn-secondary px-3 py-1.5 text-xs">
+							{i18n.t('nav.analytics')}
+						</a>
 						<a href="/qr/{item.id}/download?format=svg" class="btn-ghost px-3 py-1.5 text-xs">
 							SVG
 						</a>

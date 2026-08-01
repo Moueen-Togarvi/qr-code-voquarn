@@ -10,10 +10,16 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
+// Relative + extension-ful, not the usual `$lib` alias: this is a runtime
+// value import (needed to build the pgEnum), and plain-Node maintenance
+// scripts (scripts/*.mjs) that import schema.ts directly can't resolve
+// SvelteKit's path alias or extension-less resolution.
+import { DEVICE_TYPES } from '../../analytics/ua.ts';
 import type { DesignConfig } from '$lib/qr/design';
 import type { StaticContent } from '$lib/qr/payload';
 
 export const qrTypeEnum = pgEnum('qr_type', ['static', 'dynamic']);
+export const deviceTypeEnum = pgEnum('device_type', DEVICE_TYPES);
 
 /**
  * Core table. Two structural commitments from the build plan live here:
@@ -75,9 +81,12 @@ export const qrCodes = pgTable(
 
 /**
  * G3 (privacy-first): raw IPs are never written. `ipHash` is a rotating HMAC
- * pseudonym (see $lib/server/privacy). Phase 1 only logs; the analytics
- * dashboard is Phase 2 — but logging has to start now or the history is
- * permanently lost.
+ * pseudonym (see $lib/server/privacy) — it rotates daily, so it is only
+ * meaningful for "unique-ish visitors *within* a day", never as a stable
+ * identifier across a date range. `deviceType`/`os`/`browser` come from
+ * parsing the user agent string already being stored — no new PII. `country`
+ * comes from a GeoIP lookup against the raw IP at scan time, immediately
+ * discarded — see $lib/server/geo.
  */
 export const qrScans = pgTable(
 	'qr_scans',
@@ -90,9 +99,17 @@ export const qrScans = pgTable(
 		/** HMAC-SHA256(ip, secret + day) — not the IP, and not reversible. */
 		ipHash: varchar('ip_hash', { length: 64 }),
 		userAgent: text('user_agent'),
-		country: varchar('country', { length: 2 })
+		country: varchar('country', { length: 2 }),
+		deviceType: deviceTypeEnum('device_type'),
+		os: varchar('os', { length: 40 }),
+		browser: varchar('browser', { length: 40 }),
+		referrer: text('referrer')
 	},
-	(t) => [index('qr_scans_code_time_idx').on(t.qrCodeId, t.scannedAt)]
+	(t) => [
+		index('qr_scans_code_time_idx').on(t.qrCodeId, t.scannedAt),
+		index('qr_scans_country_idx').on(t.country),
+		index('qr_scans_device_type_idx').on(t.deviceType)
+	]
 );
 
 export type QrCode = typeof qrCodes.$inferSelect;

@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { and, eq, isNull } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from '$lib/server/db/schema';
+import { applyMigrations } from '$lib/server/db/test-migrate';
 import { DEFAULT_DESIGN } from '$lib/qr/design';
 
 /**
@@ -40,12 +40,9 @@ const staticInput = (title = 'Business card') =>
 	});
 
 beforeAll(async () => {
-	// Run the generated migration verbatim, so these tests exercise the exact
+	// Run the generated migrations verbatim, so these tests exercise the exact
 	// DDL that will be applied to Neon.
-	const sql = readFileSync('drizzle/0000_init.sql', 'utf8');
-	for (const statement of sql.split('--> statement-breakpoint')) {
-		if (statement.trim()) await client.exec(statement);
-	}
+	await applyMigrations(client);
 });
 
 beforeEach(async () => {

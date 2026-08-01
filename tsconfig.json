@@ -2,6 +2,11 @@
 	"extends": "./.svelte-kit/tsconfig.json",
 	"compilerOptions": {
 		"allowJs": true,
+		// schema.ts imports DEVICE_TYPES via a relative, extension-ful path
+		// rather than the usual `$lib` alias — it's the one module that also
+		// has to be importable by plain-Node maintenance scripts
+		// (scripts/*.mjs), which can't resolve SvelteKit's alias at all.
+		"allowImportingTsExtensions": true,
 		"checkJs": true,
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,

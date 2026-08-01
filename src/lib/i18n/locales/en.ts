@@ -11,6 +11,7 @@ export const en = {
 	'nav.pricing': 'Pricing',
 	'nav.about': 'About',
 	'nav.dashboard': 'Dashboard',
+	'nav.analytics': 'Analytics',
 	'nav.create': 'Create QR code',
 	'nav.menu': 'Menu',
 
@@ -172,5 +173,49 @@ export const en = {
 	'error.forbidden': 'This code belongs to a different browser session.',
 
 	'footer.rights': '© {year} Voquarn. Codes stay live.',
-	'footer.language': 'Language'
+	'footer.language': 'Language',
+
+	'analytics.title': 'Analytics',
+	'analytics.subtitle': 'How your QR codes are performing.',
+	'analytics.range.7d': 'Last 7 days',
+	'analytics.range.30d': 'Last 30 days',
+	'analytics.range.90d': 'Last 90 days',
+	'analytics.granularity.hourly': 'Hourly',
+	'analytics.granularity.daily': 'Daily',
+	'analytics.granularity.weekly': 'Weekly',
+	'analytics.granularity.monthly': 'Monthly',
+
+	'analytics.card.totalScans': 'Total scans',
+	'analytics.card.uniqueScans': 'Unique-ish scans',
+	'analytics.card.uniqueScans.hint':
+		'An estimate, not an exact count. To protect visitor privacy, the identifier used to tell scans apart changes every day (G3) — the same person scanning on two different days is counted twice.',
+	'analytics.card.activeCodes': 'Active codes',
+	'analytics.card.topCode': 'Top performing code',
+	'analytics.card.topCode.none': 'No scans yet',
+	'analytics.card.trend': 'vs. last week',
+
+	'analytics.chart.timeseries.title': 'Scans over time',
+	'analytics.chart.geo.title': 'Top countries',
+	'analytics.chart.device.title': 'Devices',
+	'analytics.chart.os.title': 'Operating systems',
+	'analytics.chart.browser.title': 'Browsers',
+	'analytics.chart.empty': 'Not enough data yet for this chart.',
+
+	'analytics.device.mobile': 'Mobile',
+	'analytics.device.tablet': 'Tablet',
+	'analytics.device.desktop': 'Desktop',
+	'analytics.device.other': 'Other',
+
+	'analytics.empty.title': 'No scan data yet',
+	'analytics.empty.body':
+		'Dynamic codes report data here once they are scanned. Static codes work without a server, so they never appear in analytics — that is expected, not a bug.',
+
+	'analytics.export.csv': 'Export CSV',
+	'analytics.export.print': 'Print / save as PDF',
+
+	'analytics.perCode.title': 'Code analytics',
+	'analytics.perCode.back': 'All analytics',
+	'analytics.perCode.staticNote':
+		'This is a static code — it works without ever contacting our server, so scans of it are never recorded here. That is what makes it work without an internet connection.',
+	'analytics.perCode.pausedNote': 'This code is currently paused. Past scans are still shown below.'
 };

@@ -12,6 +12,7 @@ export const ur: Partial<typeof en> = {
 	'nav.pricing': 'قیمتیں',
 	'nav.about': 'ہمارے بارے میں',
 	'nav.dashboard': 'ڈیش بورڈ',
+	'nav.analytics': 'اعداد و شمار',
 	'nav.create': 'QR کوڈ بنائیں',
 	'nav.menu': 'مینو',
 
@@ -37,6 +38,12 @@ export const ur: Partial<typeof en> = {
 	'create.submit': 'کوڈ بنائیں',
 
 	'paused.title': 'یہ کوڈ عارضی طور پر روکا گیا ہے',
+
+	'analytics.title': 'اعداد و شمار',
+	'analytics.subtitle': 'آپ کے QR کوڈ کی کارکردگی۔',
+	'analytics.card.totalScans': 'کل اسکینز',
+	'analytics.card.activeCodes': 'فعال کوڈ',
+	'analytics.empty.title': 'ابھی تک کوئی اسکین ڈیٹا موجود نہیں',
 
 	'footer.language': 'زبان'
 };

@@ -19,7 +19,7 @@
 	});
 </script>
 
-<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur">
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur print:hidden">
 	<div class="container-page flex h-16 items-center justify-between gap-4">
 		<a href="/" class="shrink-0"><Logo /></a>
 
@@ -37,6 +37,7 @@
 
 		<div class="hidden items-center gap-2 md:flex">
 			<a href="/dashboard" class="btn-secondary">{i18n.t('nav.dashboard')}</a>
+			<a href="/analytics" class="btn-secondary">{i18n.t('nav.analytics')}</a>
 			<a href="/qr/new" class="btn-primary">{i18n.t('nav.create')}</a>
 		</div>
 
@@ -64,6 +65,7 @@
 					<a href={link.href} class="btn-ghost justify-start">{link.label}</a>
 				{/each}
 				<a href="/dashboard" class="btn-secondary mt-1">{i18n.t('nav.dashboard')}</a>
+				<a href="/analytics" class="btn-secondary">{i18n.t('nav.analytics')}</a>
 				<a href="/qr/new" class="btn-primary">{i18n.t('nav.create')}</a>
 			</div>
 		</div>

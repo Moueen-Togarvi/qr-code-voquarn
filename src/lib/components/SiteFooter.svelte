@@ -6,7 +6,7 @@
 	const i18n = useI18n();
 </script>
 
-<footer class="mt-24 border-t border-slate-200 bg-white">
+<footer class="mt-24 border-t border-slate-200 bg-white print:hidden">
 	<div class="container-page flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
 		<div>
 			<Logo />

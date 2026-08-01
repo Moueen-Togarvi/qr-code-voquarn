@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from '$lib/server/db/schema';
+import { applyMigrations } from '$lib/server/db/test-migrate';
 import { DEFAULT_DESIGN } from '$lib/qr/design';
 
 /**
@@ -63,10 +63,7 @@ async function statusOf(promise: Promise<Response>) {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 beforeAll(async () => {
-	const sql = readFileSync('drizzle/0000_init.sql', 'utf8');
-	for (const statement of sql.split('--> statement-breakpoint')) {
-		if (statement.trim()) await client.exec(statement);
-	}
+	await applyMigrations(client);
 });
 
 beforeEach(async () => {
