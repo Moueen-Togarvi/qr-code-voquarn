@@ -1,6 +1,7 @@
 import {
 	boolean,
 	index,
+	integer,
 	jsonb,
 	pgEnum,
 	pgTable,
@@ -10,16 +11,20 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
-// Relative + extension-ful, not the usual `$lib` alias: this is a runtime
-// value import (needed to build the pgEnum), and plain-Node maintenance
+// Relative + extension-ful, not the usual `$lib` alias: these are runtime
+// value imports (needed to build the pgEnums), and plain-Node maintenance
 // scripts (scripts/*.mjs) that import schema.ts directly can't resolve
 // SvelteKit's path alias or extension-less resolution.
 import { DEVICE_TYPES } from '../../analytics/ua.ts';
+import { BLOCK_TYPES } from '../../landing/block.ts';
 import type { DesignConfig } from '$lib/qr/design';
 import type { StaticContent } from '$lib/qr/payload';
+import type { BlockContent } from '$lib/landing/block';
+import type { LandingTheme } from '$lib/landing/theme';
 
 export const qrTypeEnum = pgEnum('qr_type', ['static', 'dynamic']);
 export const deviceTypeEnum = pgEnum('device_type', DEVICE_TYPES);
+export const blockTypeEnum = pgEnum('block_type', BLOCK_TYPES);
 
 /**
  * Core table. Two structural commitments from the build plan live here:
@@ -112,6 +117,54 @@ export const qrScans = pgTable(
 	]
 );
 
+/**
+ * A landing page is not owned by a QR code — `qrCodeId` is nullable and purely
+ * informational ("created from this code"). The actual link between a dynamic
+ * code and a page is that the code's `destination_url` happens to be the
+ * page's public `/p/[slug]` URL — an ordinary URL, exactly like any other
+ * destination. This means the Phase 1 redirect handler and Phase 2 scan
+ * logging need zero changes to support landing pages: a "smart redirect" is
+ * just a redirect to a URL that happens to be one of ours.
+ */
+export const landingPages = pgTable(
+	'landing_pages',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		ownerToken: varchar('owner_token', { length: 64 }).notNull(),
+		qrCodeId: uuid('qr_code_id').references(() => qrCodes.id, { onDelete: 'set null' }),
+		title: varchar('title', { length: 120 }).notNull(),
+		slug: varchar('slug', { length: 32 }).notNull(),
+		isPublished: boolean('is_published').notNull().default(false),
+		themeConfig: jsonb('theme_config').$type<LandingTheme>().notNull(),
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('landing_pages_slug_idx').on(t.slug),
+		index('landing_pages_owner_token_idx').on(t.ownerToken),
+		index('landing_pages_qr_code_id_idx').on(t.qrCodeId)
+	]
+);
+
+export const landingBlocks = pgTable(
+	'landing_blocks',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		pageId: uuid('page_id')
+			.notNull()
+			.references(() => landingPages.id, { onDelete: 'cascade' }),
+		type: blockTypeEnum('type').notNull(),
+		content: jsonb('content').$type<BlockContent>().notNull(),
+		sortOrder: integer('sort_order').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [index('landing_blocks_page_order_idx').on(t.pageId, t.sortOrder)]
+);
+
 export type QrCode = typeof qrCodes.$inferSelect;
 export type NewQrCode = typeof qrCodes.$inferInsert;
 export type QrScan = typeof qrScans.$inferSelect;
+export type LandingPage = typeof landingPages.$inferSelect;
+export type LandingBlock = typeof landingBlocks.$inferSelect;

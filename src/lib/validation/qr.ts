@@ -29,7 +29,7 @@ export const destinationUrl = z
 	.max(2048, 'Destination URL is too long')
 	.refine(isSafeDestination, 'Enter a full http:// or https:// URL');
 
-const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a 6-digit hex colour');
+export const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a 6-digit hex colour');
 
 const dataUriLogo = z
 	.string()

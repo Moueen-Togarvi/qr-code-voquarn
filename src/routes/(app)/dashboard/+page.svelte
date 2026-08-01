@@ -23,7 +23,11 @@
 					: i18n.t('dashboard.subtitle.plural', { count: data.items.length })}
 			</p>
 		</div>
-		<a href="/qr/new" class="btn-primary">{i18n.t('dashboard.create')}</a>
+		<div class="flex gap-2">
+			<a href="/landing" class="btn-secondary">{i18n.t('landing.title')}</a>
+			<a href="/qr/bulk" class="btn-secondary">{i18n.t('bulk.title')}</a>
+			<a href="/qr/new" class="btn-primary">{i18n.t('dashboard.create')}</a>
+		</div>
 	</div>
 
 	{#if data.items.length === 0}

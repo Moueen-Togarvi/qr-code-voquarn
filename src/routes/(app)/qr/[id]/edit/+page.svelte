@@ -127,6 +127,27 @@
 						<p class="mt-1.5 text-xs text-slate-500">{i18n.t('create.destination.hint')}</p>
 						{#if errors.destinationUrl}<p class="field-error">{errors.destinationUrl}</p>{/if}
 					</div>
+
+					{#if data.landingPages.length > 0}
+						<div>
+							<label class="label" for="landing-page-picker">{i18n.t('edit.landingPage.label')}</label>
+							<select
+								id="landing-page-picker"
+								class="input"
+								onchange={(e) => {
+									const url = e.currentTarget.value;
+									if (url) destinationUrl = url;
+									e.currentTarget.value = '';
+								}}
+							>
+								<option value="">{i18n.t('edit.landingPage.choose')}</option>
+								{#each data.landingPages as page (page.id)}
+									<option value={page.url}>{page.title}</option>
+								{/each}
+							</select>
+							<p class="mt-1.5 text-xs text-slate-500">{i18n.t('edit.landingPage.hint')}</p>
+						</div>
+					{/if}
 				{:else}
 					<p class="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
 						{i18n.t('edit.staticNote')}

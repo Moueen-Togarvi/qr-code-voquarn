@@ -15,6 +15,13 @@
       "when": 1785594837985,
       "tag": "0001_qr_scans_analytics_enrichment",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785602790868,
+      "tag": "0002_landing_pages",
+      "breakpoints": true
     }
   ]
 }
