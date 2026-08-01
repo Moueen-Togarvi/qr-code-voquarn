@@ -1,0 +1,100 @@
+import {
+	boolean,
+	index,
+	jsonb,
+	pgEnum,
+	pgTable,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid,
+	varchar
+} from 'drizzle-orm/pg-core';
+import type { DesignConfig } from '$lib/qr/design';
+import type { StaticContent } from '$lib/qr/payload';
+
+export const qrTypeEnum = pgEnum('qr_type', ['static', 'dynamic']);
+
+/**
+ * Core table. Two structural commitments from the build plan live here:
+ *
+ * G1 (permanent codes) — `is_active` defaults to true and is only ever flipped
+ * by an explicit user action. Nothing in this codebase sets it to false on a
+ * schedule, a quota, or a billing event. Deletion is soft (`deleted_at`) so a
+ * slug is never recycled and a printed code can never resolve to someone
+ * else's destination.
+ *
+ * G2 (SMB pricing) — no per-code counters, quotas or plan columns. Metering a
+ * code would make the row depend on a billing model we deliberately have not
+ * chosen yet.
+ */
+export const qrCodes = pgTable(
+	'qr_codes',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+
+		/** Reserved for the Auth Phase; null for every Phase 1 row. */
+		userId: uuid('user_id'),
+
+		/**
+		 * Phase 1 has no accounts, but an open dashboard would let anyone edit
+		 * anyone's dynamic destination. This opaque per-browser token scopes
+		 * ownership until real auth lands, at which point the Auth Phase claims
+		 * rows by token and backfills `user_id`.
+		 */
+		ownerToken: varchar('owner_token', { length: 64 }).notNull(),
+
+		type: qrTypeEnum('type').notNull(),
+		title: varchar('title', { length: 120 }).notNull(),
+
+		/** Dynamic only. Never reused, even after soft delete. */
+		shortSlug: varchar('short_slug', { length: 32 }),
+
+		/** Dynamic only — the editable target. This is the product's core value. */
+		destinationUrl: text('destination_url'),
+
+		/** Static only — structured payload (url | text | wifi | vcard). */
+		staticContent: jsonb('static_content').$type<StaticContent>(),
+
+		designConfig: jsonb('design_config').$type<DesignConfig>().notNull(),
+
+		/** G1: user-controlled only. */
+		isActive: boolean('is_active').notNull().default(true),
+
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		// Redirect hot path: one indexed lookup per scan.
+		uniqueIndex('qr_codes_short_slug_idx').on(t.shortSlug),
+		index('qr_codes_owner_token_idx').on(t.ownerToken),
+		index('qr_codes_user_id_idx').on(t.userId)
+	]
+);
+
+/**
+ * G3 (privacy-first): raw IPs are never written. `ipHash` is a rotating HMAC
+ * pseudonym (see $lib/server/privacy). Phase 1 only logs; the analytics
+ * dashboard is Phase 2 — but logging has to start now or the history is
+ * permanently lost.
+ */
+export const qrScans = pgTable(
+	'qr_scans',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		qrCodeId: uuid('qr_code_id')
+			.notNull()
+			.references(() => qrCodes.id, { onDelete: 'cascade' }),
+		scannedAt: timestamp('scanned_at', { withTimezone: true }).notNull().defaultNow(),
+		/** HMAC-SHA256(ip, secret + day) — not the IP, and not reversible. */
+		ipHash: varchar('ip_hash', { length: 64 }),
+		userAgent: text('user_agent'),
+		country: varchar('country', { length: 2 })
+	},
+	(t) => [index('qr_scans_code_time_idx').on(t.qrCodeId, t.scannedAt)]
+);
+
+export type QrCode = typeof qrCodes.$inferSelect;
+export type NewQrCode = typeof qrCodes.$inferInsert;
+export type QrScan = typeof qrScans.$inferSelect;
