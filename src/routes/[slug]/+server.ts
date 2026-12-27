@@ -1,9 +1,9 @@
 import { error, redirect, type RequestHandler } from '@sveltejs/kit';
+import { waitUntil } from '@vercel/functions';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { qrCodes, qrScans } from '$lib/server/db/schema';
 import { clientCountry, clientIp, hashIp, truncateUserAgent } from '$lib/server/privacy';
-import { countryFromIp } from '$lib/server/geo';
 import { parseUserAgent } from '$lib/analytics/ua';
 import { isValidSlugShape } from '$lib/qr/slug';
 
@@ -34,7 +34,8 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress, s
 
 	if (!code || !code.destinationUrl) error(404, 'Link not found');
 
-	logScan(code.id, request, getClientAddress);
+	// Not awaited by the visitor; waitUntil keeps a serverless function alive until it lands
+	waitUntil(logScan(code.id, request, getClientAddress));
 
 	if (!code.isActive) {
 		// Paused is a state the owner chose, not an error. It gets a real page
@@ -57,7 +58,11 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress, s
  * derive a hash (G3 pseudonym) and a country (G3 offline GeoIP fallback for
  * when there's no edge platform header) — never written anywhere itself.
  */
-function logScan(qrCodeId: string, request: Request, getClientAddress: () => string): void {
+async function logScan(
+	qrCodeId: string,
+	request: Request,
+	getClientAddress: () => string
+): Promise<void> {
 	let ip: string | null = null;
 	try {
 		ip = clientIp(request, getClientAddress());
@@ -68,15 +73,20 @@ function logScan(qrCodeId: string, request: Request, getClientAddress: () => str
 	const userAgent = request.headers.get('user-agent');
 	const { deviceType, os, browser } = parseUserAgent(userAgent);
 
-	void db
+	// Edge headers win when present. The bundled offline database is only loaded
+	// when there are none, and never on Vercel, which always sends them.
+	let country = clientCountry(request);
+	if (!country && !process.env.VERCEL) {
+		country = (await import('$lib/server/geo')).countryFromIp(ip);
+	}
+
+	await db
 		.insert(qrScans)
 		.values({
 			qrCodeId,
 			ipHash: ip ? hashIp(ip) : null,
 			userAgent: truncateUserAgent(userAgent),
-			// Edge headers (real-time, platform-maintained) win when present;
-			// the bundled offline database is the fallback for everywhere else.
-			country: clientCountry(request) ?? countryFromIp(ip),
+			country,
 			deviceType,
 			os,
 			browser,
